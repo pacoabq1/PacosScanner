@@ -10,7 +10,10 @@ import kotlin.math.*
 
 class CropActivity:Activity(){
  override fun onCreate(savedInstanceState:Bundle?){
+  setTheme(R.style.Theme_Paco_Dark)
   super.onCreate(savedInstanceState)
+  val p=Style.DARK
+  Style.setUpWindow(this,p)
   val source=File(intent.getStringExtra("path")?:run{finish();return})
   val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
   BitmapFactory.decodeFile(source.absolutePath,bounds)
@@ -19,10 +22,12 @@ class CropActivity:Activity(){
   val bitmap=BitmapFactory.decodeFile(source.absolutePath,options)?:run{finish();return}
   val suggestion=DocumentEdgeDetector.propose(bitmap)
   val editor=CornerView(this,bitmap,suggestion)
-  val layout=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-  layout.addView(TextView(this).apply{text=if(suggestion==null)"No reliable automatic edges found. Drag corners manually." else "Suggested edges found. Check all four corners and adjust.";textSize=17f;setPadding(20,20,20,12)})
+  val layout=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(p.bg)}
+  Style.padForSystemBars(layout,Style.dp(this,18),Style.dp(this,14),Style.dp(this,18),Style.dp(this,18))
+  layout.addView(Style.text(this,"Straighten page",24f,p.text,Style.display).apply{gravity=Gravity.CENTER})
+  layout.addView(Style.text(this,if(suggestion==null)"No clear edges found. Drag the four corners onto the page's corners." else "Edges suggested. Check all four corners and drag any that are off.",13f,p.muted).apply{gravity=Gravity.CENTER;setPadding(0,Style.dp(this@CropActivity,4),0,Style.dp(this@CropActivity,12))})
   layout.addView(editor,LinearLayout.LayoutParams(-1,0,1f))
-  layout.addView(Button(this).apply{text="Straighten & Save";setOnClickListener{
+  layout.addView(Style.button(this,p,"Straighten & save",R.drawable.ic_check,Style.Kind.FILLED,54){
    try{
     val corrected=editor.correct()
     val result=File(source.parentFile,source.nameWithoutExtension+"_straightened.jpg")
@@ -30,7 +35,7 @@ class CropActivity:Activity(){
     corrected.recycle()
     setResult(RESULT_OK,Intent().putExtra("corrected_path",result.absolutePath));finish()
    }catch(e:Exception){Toast.makeText(this@CropActivity,"Correction failed: ${e.message}",Toast.LENGTH_LONG).show()}
-  }})
+  },LinearLayout.LayoutParams(-1,-2).apply{topMargin=Style.dp(this@CropActivity,14)})
   setContentView(layout)
  }
 }
@@ -42,12 +47,23 @@ private class CornerView(context:android.content.Context,private val bitmap:Bitm
  override fun onDraw(c:Canvas){
   scale=min(width.toFloat()/bitmap.width,height.toFloat()/bitmap.height)
   offsetX=(width-bitmap.width*scale)/2;offsetY=(height-bitmap.height*scale)/2
-  c.drawColor(Color.rgb(28,34,43));paint.color=Color.WHITE
-  c.drawBitmap(bitmap,null,RectF(offsetX,offsetY,offsetX+bitmap.width*scale,offsetY+bitmap.height*scale),paint)
+  val d=resources.displayMetrics.density
+  paint.color=Color.WHITE;paint.style=Paint.Style.FILL
+  val photo=RectF(offsetX,offsetY,offsetX+bitmap.width*scale,offsetY+bitmap.height*scale)
+  c.drawBitmap(bitmap,null,photo,paint)
   val p=Path()
   for(i in 0..3){val x=offsetX+pts[2*i]*bitmap.width*scale;val y=offsetY+pts[2*i+1]*bitmap.height*scale;if(i==0)p.moveTo(x,y) else p.lineTo(x,y)}
-  p.close();paint.color=Color.CYAN;paint.style=Paint.Style.STROKE;paint.strokeWidth=4f;c.drawPath(p,paint);paint.style=Paint.Style.FILL
-  for(i in 0..3)c.drawCircle(offsetX+pts[2*i]*bitmap.width*scale,offsetY+pts[2*i+1]*bitmap.height*scale,16f,paint)
+  p.close()
+  // Dim everything outside the page so the chosen area stands out.
+  val shade=Path().apply{addRect(photo,Path.Direction.CW);addPath(p);fillType=Path.FillType.EVEN_ODD}
+  paint.color=Color.argb(120,0,0,0);c.drawPath(shade,paint)
+  paint.color=Style.DARK.accent;paint.style=Paint.Style.STROKE;paint.strokeWidth=2.5f*d;c.drawPath(p,paint)
+  for(i in 0..3){
+   val x=offsetX+pts[2*i]*bitmap.width*scale;val y=offsetY+pts[2*i+1]*bitmap.height*scale
+   paint.style=Paint.Style.FILL;paint.color=Color.WHITE;c.drawCircle(x,y,11f*d,paint)
+   paint.style=Paint.Style.STROKE;paint.color=Style.DARK.accent;paint.strokeWidth=3f*d;c.drawCircle(x,y,11f*d,paint)
+  }
+  paint.style=Paint.Style.FILL
  }
  override fun onTouchEvent(e:MotionEvent):Boolean{
   when(e.actionMasked){

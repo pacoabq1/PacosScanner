@@ -195,9 +195,10 @@ internal object SiteUpload {
             text = "Uploads go to private storage on your site. Only your phone (with its pass) and you, signed in, can reach them."
         })
         box.addView(TextView(activity).apply {
-            text = "⇪ Pair with my site (easiest)"
+            text = "Pair with my site (easiest)"
             textSize = 17f
-            setTextColor(android.graphics.Color.rgb(0, 150, 170))
+            typeface = Style.medium
+            setTextColor(Style.palette(activity).accent)
             setPadding(0, pad / 2, 0, pad / 4)
             setOnClickListener { openPairPage(activity) }
         })
