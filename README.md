@@ -7,7 +7,8 @@ Open-source Android document scanner created by Paco in collaboration with OpenA
 ## Status: v1.0 — tested on a Galaxy S24
 
 ### Implemented in source
-- **New visual home screen:** navy and turquoise palette, prominent Scan Document action, saved folders, recent PDFs, and light/dark/follow-system appearance preferences
+- **Elegant look (v1.3):** one shared style on every screen (`Style.kt`): a midnight dark theme and a warm paper light theme, sea-glass teal for actions and a touch of gold, a serif title, thin line icons instead of emoji, rounded cards with hairline borders, matching rounded pop-ups, and a new app icon. Recent documents show a picture of their first page and their page count. Light/dark/follow-system appearance in Settings
+- **Home screen:** a large Scan a document card, Photos / Folders / All PDFs shortcuts, saved folders, and recent PDFs, each with the big round Upload button (Upload, Sending, On site) and Rename, Share and Delete buttons
 - **Scan Document** opens Google's on-phone document scanner (ML Kit): automatic page edges, straightening, cleanup filters and multi-page capture. Runs on the phone through Google Play services; nothing is uploaded.
 - Camera capture and multi-image import, with photos turned upright automatically (fixes sideways pages from phone cameras)
 - Experimental offline document corner suggestion, manual adjustment, perspective correction
@@ -20,7 +21,7 @@ Open-source Android document scanner created by Paco in collaboration with OpenA
 - **Upload to my site (testing):** send a saved PDF to private storage on pacosworld.com, automatically after each save or from the document list. Set up in Settings > Upload to my site with a Cloudflare Access service token. The site side lives in `site-worker/`.
 
 ### Planned / not yet working
-The home screen is the **first implementation**, not a pixel-perfect match to the concept artwork. Its gallery shortcut currently opens the scanner workflow; saved-file rows are previews, not an interactive document browser. Automatic detection is a basic brightness heuristic and may fail on shadows or low contrast. Full camera overlay, thumbnails, renaming or deleting folders, document search, page reorder, OCR, integrated fax, animations, and polished icons are still planned.
+The home screen is the **first implementation**, not a pixel-perfect match to the concept artwork. Its gallery shortcut currently opens the scanner workflow; saved-file rows are previews, not an interactive document browser. Automatic detection is a basic brightness heuristic and may fail on shadows or low contrast. Full camera overlay, renaming or deleting folders, document search, page reorder, OCR, integrated fax and animations are still planned.
 
 ### Build and test
 Every push to GitHub builds the app automatically (see the Actions tab). Official versions from main are on the **Releases** page (for example v1.0.0), and the newest work-in-progress build is the **Test build** release:
@@ -28,6 +29,8 @@ Every push to GitHub builds the app automatically (see the Actions tab). Officia
 1. On your phone, open this repository's **Releases** page and tap **PacosScanner-test.apk**.
 2. Open the downloaded file. The first time, Android asks you to allow installs from your browser; allow it, then tap Install.
 3. Later builds install over the old one and keep your saved documents, because every build is signed with the same debug-only key (`app/ci-debug.keystore`, not a secret).
+
+A commit whose message contains `[screenshots]` also runs the app on an Android emulator with sample PDFs and saves screenshots (see `.github/workflows/screenshots.yml`).
 
 You can still open the project in Android Studio and run it on a phone. The Gradle wrapper is now included.
 

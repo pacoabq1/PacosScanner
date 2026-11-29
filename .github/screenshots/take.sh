@@ -6,6 +6,10 @@ OUT=shots
 mkdir -p "$OUT"
 adb wait-for-device
 adb shell settings put global window_animation_scale 0
+# Let the emulator settle, and keep its own "isn't responding" pop-ups out of the pictures.
+adb shell settings put global hide_error_dialogs 1
+sleep 25
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 python3 .github/screenshots/sample_pdfs.py /tmp/pdfs
@@ -46,7 +50,7 @@ home() { # theme
 }
 
 for theme in dark light; do
-  home $theme; sleep 5; shot home-$theme
+  home $theme; sleep 5; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS; shot home-$theme
   adb shell input swipe 540 1900 540 700 400; shot home-$theme-scrolled
   adb shell input swipe 540 700 540 1900 400; sleep 1
   tap_desc "Photos"; shot workspace-$theme
