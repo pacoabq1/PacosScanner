@@ -48,7 +48,8 @@ class HomeActivity : Activity() {
   secondary=if(dark)Color.rgb(167,198,215) else Color.rgb(76,102,121)
   window.statusBarColor=bg;window.navigationBarColor=bg
  }
- override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);render()}
+ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);render();if(savedInstanceState==null)SiteUpload.handleLink(this,intent?.data)}
+ override fun onNewIntent(intent:Intent){super.onNewIntent(intent);setIntent(intent);SiteUpload.handleLink(this,intent.data)}
  override fun onResume(){super.onResume();render()}
  private fun render(){
   chooseTheme()
@@ -93,16 +94,21 @@ class HomeActivity : Activity() {
   val docs=allPdfs().take(5)
   if(docs.isEmpty())root.addView(text("Your first scanned PDF will show up here.",14f,false,secondary).apply{setPadding(0,dp(12),0,dp(12))})
   docs.forEach{file->
-   val item=row().apply{setPadding(dp(13),dp(12),dp(13),dp(12));background=shape(panel)}
-   add(item,text("▤",30f,true,cyan))
-   add(item,container().apply{setPadding(dp(14),0,0,0);addView(text(file.nameWithoutExtension,14f,true));addView(text(SimpleDateFormat("MMM d, yyyy",Locale.getDefault()).format(Date(file.lastModified())),12f,false,secondary))},1f)
-   add(item,text("Rename",13f,true,cyan).apply{setPadding(dp(12),dp(8),0,dp(8));setOnClickListener{renameDoc(file)}})
-   add(item,text("Delete",13f,true,Color.rgb(240,108,108)).apply{setPadding(dp(12),dp(8),0,dp(8));setOnClickListener{confirmDelete(file)}})
-   add(item,text("Share",13f,true,cyan).apply{setPadding(dp(12),dp(8),0,dp(8));setOnClickListener{Documents.share(this@HomeActivity,file)}})
+   val item=container().apply{setPadding(dp(13),dp(12),dp(10),dp(4));background=shape(panel)}
+   val top=row()
+   add(top,text("▤",30f,true,cyan))
+   add(top,container().apply{setPadding(dp(14),0,dp(8),0);addView(text(file.nameWithoutExtension,14f,true));addView(text(SimpleDateFormat("MMM d, yyyy",Locale.getDefault()).format(Date(file.lastModified())),12f,false,secondary))},1f)
+   top.addView(uploadButton(file))
+   item.addView(top)
+   val actions=row().apply{gravity=Gravity.END or Gravity.CENTER_VERTICAL}
+   add(actions,actionLink("Rename",cyan){renameDoc(file)})
+   add(actions,actionLink("Share",cyan){Documents.share(this@HomeActivity,file)})
+   add(actions,actionLink("Delete",Color.rgb(240,108,108)){confirmDelete(file)})
+   item.addView(actions,LinearLayout.LayoutParams(-1,-2))
    item.setOnClickListener{Documents.open(this,file)}
    root.addView(item,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(8)})
   }
-  root.addView(text("On-device storage • No account required",12f,false,secondary).apply{gravity=Gravity.CENTER;setPadding(0,dp(26),0,0)})
+  root.addView(text(if(SiteUpload.isSetUp(this))"Saved on this phone • Uploads to ${SiteUpload.siteName(this)}" else "On-device storage • No account required",12f,false,secondary).apply{gravity=Gravity.CENTER;setPadding(0,dp(26),0,0)})
  }
  private fun section(title:String,action:String,onClick:()->Unit){
   val r=row().apply{setPadding(0,dp(25),0,dp(12))}
@@ -139,11 +145,11 @@ class HomeActivity : Activity() {
   b.setItems(files.map{it.nameWithoutExtension}.toTypedArray()){_,i->Documents.open(this,files[i])}
   val dialog=b.show()
   dialog.listView?.setOnItemLongClickListener{_,_,i,_->dialog.dismiss();fileActions(files[i]);true}
-  Toast.makeText(this,"Tap to open. Press and hold to rename, share or delete.",Toast.LENGTH_SHORT).show()
+  Toast.makeText(this,"Tap to open. Press and hold to rename, share, upload or delete.",Toast.LENGTH_SHORT).show()
  }
  private fun fileActions(file:File){
   android.app.AlertDialog.Builder(this).setTitle(file.nameWithoutExtension)
-   .setItems(arrayOf("Open","Rename","Share","Delete")){_,i->when(i){0->Documents.open(this,file);1->renameDoc(file);2->Documents.share(this,file);else->confirmDelete(file)}}
+   .setItems(arrayOf("Open","Rename","Share","Upload to my site","Delete")){_,i->when(i){0->Documents.open(this,file);1->renameDoc(file);2->Documents.share(this,file);3->uploadDoc(file);else->confirmDelete(file)}}
    .setNegativeButton("Cancel",null).show()
  }
  private fun folderOf(file:File)=(file.parentFile?:docsRoot()).relativeTo(docsRoot()).path.split('/',File.separatorChar).filter{it.isNotBlank()}
@@ -169,6 +175,7 @@ class HomeActivity : Activity() {
    val folder=(file.parentFile?:docsRoot()).relativeTo(docsRoot()).path.split('/',File.separatorChar).filter{it.isNotBlank()}
    var phoneOk=true
    val renamed=Documents.rename(this,file,folder,newName){phoneOk=it}
+   if(renamed!=null&&renamed!=file)SiteUpload.moveMark(this,file,renamed)
    val msg=when{
     renamed==null->"Couldn't rename that document."
     !phoneOk->"Renamed to ${renamed.nameWithoutExtension} here, but the copy in Documents/PacosScanner kept its old name."
@@ -178,7 +185,53 @@ class HomeActivity : Activity() {
    render()
   }
  }
+ /** A text button with a full finger-sized touch area (at least 48dp tall). */
+ private fun actionLink(label:String,color:Int,onClick:()->Unit)=text(label,14f,true,color).apply{
+  gravity=Gravity.CENTER;minHeight=dp(48);minWidth=dp(64);setPadding(dp(12),0,dp(12),0);setOnClickListener{onClick()}
+ }
+ /** The big round upload button on each document: ⇪ to send, … while sending, ✓ once it's on the site. */
+ private fun uploadButton(file:File):LinearLayout{
+  val uploading=SiteUpload.isUploading(file)
+  val onSite=SiteUpload.isUploaded(this,file)
+  val ring=Color.argb(if(dark)60 else 45,27,222,227)
+  val glyph=when{uploading->"…";onSite->"✓";else->"⇪"}
+  val label=when{uploading->"Sending";onSite->"On site";else->"Upload"}
+  val circle=text(glyph,26f,true,if(onSite&&!uploading)Color.rgb(64,201,137) else cyan).apply{
+   gravity=Gravity.CENTER;background=shape(if(onSite&&!uploading)Color.argb(50,64,201,137) else ring,28)
+  }
+  return container().apply{
+   gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(4),0,dp(4),0);minimumWidth=dp(72)
+   addView(circle,LinearLayout.LayoutParams(dp(56),dp(56)))
+   addView(text(label,11f,true,secondary).apply{gravity=Gravity.CENTER;setPadding(0,dp(3),0,0)})
+   contentDescription=if(onSite)"Already on your site" else "Upload to your site"
+   isEnabled=!uploading
+   setOnClickListener{uploadDoc(file)}
+  }
+ }
+ /** Sends one saved PDF to the site; pairs first if needed, ignores repeat taps, asks before a second copy. */
+ private fun uploadDoc(file:File){
+  if(!SiteUpload.isSetUp(this)){SiteUpload.showPairPrompt(this){if(SiteUpload.isSetUp(this))uploadDoc(file)};return}
+  if(SiteUpload.isUploading(file)){Toast.makeText(this,"Still uploading ${file.nameWithoutExtension}. One moment.",Toast.LENGTH_SHORT).show();return}
+  if(SiteUpload.isUploaded(this,file)){
+   android.app.AlertDialog.Builder(this).setTitle("Already on your site")
+    .setMessage("${file.nameWithoutExtension} is already uploaded to ${SiteUpload.siteName(this)}. Sending it again saves a second copy there.")
+    .setPositiveButton("Keep one copy",null)
+    .setNegativeButton("Send again"){_,_->sendDoc(file)}
+    .show()
+   return
+  }
+  sendDoc(file)
+ }
+ private fun sendDoc(file:File){
+  SiteUpload.upload(this,file,folderOf(file)){if(!it.busy)Toast.makeText(this,it.message,Toast.LENGTH_LONG).show();render()}
+  render()
+ }
  private fun showSettings(){
+  android.app.AlertDialog.Builder(this).setTitle("Settings")
+   .setItems(arrayOf("Appearance","Upload to my site")){_,i->if(i==0)showAppearance() else if(SiteUpload.isSetUp(this))SiteUpload.showSetup(this){render()} else SiteUpload.showPairPrompt(this){render()}}
+   .setNegativeButton("Close",null).show()
+ }
+ private fun showAppearance(){
   val options=arrayOf("Follow phone settings","Dark","Light")
   val selected=when(getPreferences(MODE_PRIVATE).getString("theme","system")){"dark"->1;"light"->2;else->0}
   android.app.AlertDialog.Builder(this).setTitle("Appearance")
