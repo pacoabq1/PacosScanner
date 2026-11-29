@@ -226,9 +226,10 @@ class MainActivity : ComponentActivity() {
             setPadding(dp(4), dp(18), dp(4), 0); setLineSpacing(0f, 1.15f)
         })
         updateStatus()
-        val scroller = ScrollView(this).apply { clipToPadding = false; setBackgroundColor(p.bg); addView(layout) }
-        Style.padForSystemBars(scroller)
-        setContentView(scroller)
+        val scroller = ScrollView(this).apply { addView(layout) }
+        val frame = FrameLayout(this).apply { setBackgroundColor(p.bg); addView(scroller) }
+        Style.padForSystemBars(frame)
+        setContentView(frame)
 
         if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_START_SCAN, false)) launchAutoScan()
     }

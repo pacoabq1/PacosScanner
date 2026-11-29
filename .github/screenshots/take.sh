@@ -46,7 +46,7 @@ home() { # theme
 }
 
 for theme in dark light; do
-  home $theme; shot home-$theme
+  home $theme; sleep 5; shot home-$theme
   adb shell input swipe 540 1900 540 700 400; shot home-$theme-scrolled
   adb shell input swipe 540 700 540 1900 400; sleep 1
   tap_desc "Photos"; shot workspace-$theme

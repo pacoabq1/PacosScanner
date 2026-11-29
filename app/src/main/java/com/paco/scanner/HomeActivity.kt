@@ -33,9 +33,11 @@ class HomeActivity : Activity() {
   p=Style.palette(this)
   Style.setUpWindow(this,p)
   root=container().apply{setPadding(dp(20),dp(14),dp(20),dp(28))}
-  val scroller=ScrollView(this).apply{isFillViewport=true;clipToPadding=false;setBackgroundColor(p.bg);addView(root)}
-  Style.padForSystemBars(scroller)
-  setContentView(scroller)
+  val scroller=ScrollView(this).apply{isFillViewport=true;addView(root)}
+  // The frame keeps the list from sliding under the clock and status icons.
+  val frame=FrameLayout(this).apply{setBackgroundColor(p.bg);addView(scroller)}
+  Style.padForSystemBars(frame)
+  setContentView(frame)
   if(savedInstanceState==null)SiteUpload.handleLink(this,intent?.data)
  }
  override fun onNewIntent(intent:Intent){super.onNewIntent(intent);setIntent(intent);SiteUpload.handleLink(this,intent.data)}
