@@ -94,14 +94,17 @@ class HomeActivity : Activity() {
   val docs=allPdfs().take(5)
   if(docs.isEmpty())root.addView(text("Your first scanned PDF will show up here.",14f,false,secondary).apply{setPadding(0,dp(12),0,dp(12))})
   docs.forEach{file->
-   val item=row().apply{setPadding(dp(13),dp(12),dp(13),dp(12));background=shape(panel)}
-   add(item,text("▤",30f,true,cyan))
-   add(item,container().apply{setPadding(dp(14),0,0,0);addView(text(file.nameWithoutExtension,14f,true));addView(text(SimpleDateFormat("MMM d, yyyy",Locale.getDefault()).format(Date(file.lastModified())),12f,false,secondary))},1f)
-   add(item,text("Rename",13f,true,cyan).apply{setPadding(dp(12),dp(8),0,dp(8));setOnClickListener{renameDoc(file)}})
-   add(item,text("Delete",13f,true,Color.rgb(240,108,108)).apply{setPadding(dp(12),dp(8),0,dp(8));setOnClickListener{confirmDelete(file)}})
-   add(item,text("Share",13f,true,cyan).apply{setPadding(dp(12),dp(8),0,dp(8));setOnClickListener{Documents.share(this@HomeActivity,file)}})
-   val onSite=SiteUpload.isUploaded(this,file)
-   add(item,text(if(onSite)"✓" else "⇪",16f,true,if(onSite)secondary else cyan).apply{setPadding(dp(12),dp(8),0,dp(8));setOnClickListener{uploadDoc(file)}})
+   val item=container().apply{setPadding(dp(13),dp(12),dp(10),dp(4));background=shape(panel)}
+   val top=row()
+   add(top,text("▤",30f,true,cyan))
+   add(top,container().apply{setPadding(dp(14),0,dp(8),0);addView(text(file.nameWithoutExtension,14f,true));addView(text(SimpleDateFormat("MMM d, yyyy",Locale.getDefault()).format(Date(file.lastModified())),12f,false,secondary))},1f)
+   top.addView(uploadButton(file))
+   item.addView(top)
+   val actions=row().apply{gravity=Gravity.END or Gravity.CENTER_VERTICAL}
+   add(actions,actionLink("Rename",cyan){renameDoc(file)})
+   add(actions,actionLink("Share",cyan){Documents.share(this@HomeActivity,file)})
+   add(actions,actionLink("Delete",Color.rgb(240,108,108)){confirmDelete(file)})
+   item.addView(actions,LinearLayout.LayoutParams(-1,-2))
    item.setOnClickListener{Documents.open(this,file)}
    root.addView(item,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(8)})
   }
@@ -182,12 +185,46 @@ class HomeActivity : Activity() {
    render()
   }
  }
- /** Sends one saved PDF to the site; asks for the token first if it isn't set up yet. */
+ /** A text button with a full finger-sized touch area (at least 48dp tall). */
+ private fun actionLink(label:String,color:Int,onClick:()->Unit)=text(label,14f,true,color).apply{
+  gravity=Gravity.CENTER;minHeight=dp(48);minWidth=dp(64);setPadding(dp(12),0,dp(12),0);setOnClickListener{onClick()}
+ }
+ /** The big round upload button on each document: ⇪ to send, … while sending, ✓ once it's on the site. */
+ private fun uploadButton(file:File):LinearLayout{
+  val uploading=SiteUpload.isUploading(file)
+  val onSite=SiteUpload.isUploaded(this,file)
+  val ring=Color.argb(if(dark)60 else 45,27,222,227)
+  val glyph=when{uploading->"…";onSite->"✓";else->"⇪"}
+  val label=when{uploading->"Sending";onSite->"On site";else->"Upload"}
+  val circle=text(glyph,26f,true,if(onSite&&!uploading)Color.rgb(64,201,137) else cyan).apply{
+   gravity=Gravity.CENTER;background=shape(if(onSite&&!uploading)Color.argb(50,64,201,137) else ring,28)
+  }
+  return container().apply{
+   gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(4),0,dp(4),0);minimumWidth=dp(72)
+   addView(circle,LinearLayout.LayoutParams(dp(56),dp(56)))
+   addView(text(label,11f,true,secondary).apply{gravity=Gravity.CENTER;setPadding(0,dp(3),0,0)})
+   contentDescription=if(onSite)"Already on your site" else "Upload to your site"
+   isEnabled=!uploading
+   setOnClickListener{uploadDoc(file)}
+  }
+ }
+ /** Sends one saved PDF to the site; pairs first if needed, ignores repeat taps, asks before a second copy. */
  private fun uploadDoc(file:File){
   if(!SiteUpload.isSetUp(this)){SiteUpload.showPairPrompt(this){if(SiteUpload.isSetUp(this))uploadDoc(file)};return}
-  val folder=(file.parentFile?:docsRoot()).relativeTo(docsRoot()).path.split('/',File.separatorChar).filter{it.isNotBlank()}
-  Toast.makeText(this,"Uploading ${file.nameWithoutExtension}…",Toast.LENGTH_SHORT).show()
-  SiteUpload.upload(this,file,folder){Toast.makeText(this,it.message,Toast.LENGTH_LONG).show();render()}
+  if(SiteUpload.isUploading(file)){Toast.makeText(this,"Still uploading ${file.nameWithoutExtension}. One moment.",Toast.LENGTH_SHORT).show();return}
+  if(SiteUpload.isUploaded(this,file)){
+   android.app.AlertDialog.Builder(this).setTitle("Already on your site")
+    .setMessage("${file.nameWithoutExtension} is already uploaded to ${SiteUpload.siteName(this)}. Sending it again saves a second copy there.")
+    .setPositiveButton("Keep one copy",null)
+    .setNegativeButton("Send again"){_,_->sendDoc(file)}
+    .show()
+   return
+  }
+  sendDoc(file)
+ }
+ private fun sendDoc(file:File){
+  SiteUpload.upload(this,file,folderOf(file)){if(!it.busy)Toast.makeText(this,it.message,Toast.LENGTH_LONG).show();render()}
+  render()
  }
  private fun showSettings(){
   android.app.AlertDialog.Builder(this).setTitle("Settings")

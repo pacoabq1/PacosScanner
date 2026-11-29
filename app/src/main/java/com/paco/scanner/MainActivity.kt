@@ -218,12 +218,13 @@ class MainActivity : ComponentActivity() {
         val pad = (20 * resources.displayMetrics.density).toInt()
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0) }
         box.addView(TextView(this).apply { text = message; textSize = 16f })
-        val upload = TextView(this).apply { textSize = 16f; setPadding(0, pad, 0, 0) }
+        val upload = TextView(this).apply { textSize = 17f; minHeight = pad * 3; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding(0, pad / 2, 0, pad / 2) }
         box.addView(upload)
         fun startUpload() {
             upload.text = "Uploading to ${SiteUpload.siteName(this)}…"
             upload.setOnClickListener(null)
             SiteUpload.upload(this, file, segments) { result ->
+                if (result.busy) return@upload
                 upload.text = if (result.ok) "✓ ${result.message}" else "${result.message}\n\nTap here to try again."
                 if (!result.ok) upload.setOnClickListener { startUpload() }
             }

@@ -50,7 +50,11 @@ internal object SiteUpload {
         if (set.remove(from.absolutePath)) { set.add(to.absolutePath); prefs(c).edit().putStringSet("uploaded", set).apply() }
     }
 
-    class Result(val ok: Boolean, val message: String)
+    class Result(val ok: Boolean, val message: String, val busy: Boolean = false)
+
+    /** Files being sent right now, so a second tap can't start a second copy. */
+    private val inFlight = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    fun isUploading(file: File) = inFlight.contains(file.absolutePath)
 
     /** The page on the site (Mark's sign-in only) that hands this phone its pass. */
     private fun pairUrl(c: Context) = site(c).trimEnd('/') + "/api/scans/pair"
@@ -103,6 +107,8 @@ internal object SiteUpload {
     fun upload(activity: Activity, file: File, folder: List<String>, done: (Result) -> Unit) {
         if (!isSetUp(activity)) { done(Result(false, "Set up Upload to my site in Settings first.")); return }
         val app = activity.applicationContext
+        val id = file.absolutePath
+        if (!inFlight.add(id)) { done(Result(false, "Still uploading ${file.nameWithoutExtension}. One moment.", busy = true)); return }
         Thread {
             val result = try {
                 val path = (folder + file.name).joinToString("/") { enc(it) }
@@ -121,7 +127,7 @@ internal object SiteUpload {
             } catch (e: Exception) {
                 Result(false, "Couldn't reach ${siteName(app)}. Check the internet connection and try again.")
             }
-            main.post { done(result) }
+            main.post { inFlight.remove(id); done(result) }
         }.start()
     }
 
