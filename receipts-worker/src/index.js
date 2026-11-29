@@ -12,7 +12,7 @@
 import { verifyAccess } from "./access.js";
 import UI from "./ui.txt";
 
-const UI_VERSION = "2026-11-29a";
+const UI_VERSION = "2026-11-29b";
 const MODELS = ["@cf/qwen/qwen3.8-27b", "@cf/meta/llama-4-scout-17b-16e-instruct"];
 const CATEGORIES = ["Groceries", "Pet supplies", "Household", "Health & beauty", "Dining out", "Gas & auto", "Clothing", "Electronics", "Entertainment", "Gifts", "Medical", "Other"];
 
@@ -60,11 +60,23 @@ export default {
 
 /* ---------- page: add one script tag, otherwise pass through untouched ---------- */
 async function addScript(request) {
-  const res = await fetch(request);
+  let req = request;
+  if (request.method === "GET") {
+    // Ask the PC for the full page every time, so the browser never keeps an old copy without the current script tag.
+    const h = new Headers(request.headers);
+    h.delete("if-none-match");
+    h.delete("if-modified-since");
+    req = new Request(request, { headers: h });
+  }
+  const res = await fetch(req);
   try {
     if (request.method !== "GET" || !(res.headers.get("content-type") || "").includes("text/html")) return res;
     const tag = `<script src="/api/receipts/ui.js?v=${UI_VERSION}" defer></script>`;
-    return new HTMLRewriter().on("head", { element(el) { el.append(tag, { html: true }); } }).transform(res);
+    const out = new Response(new HTMLRewriter().on("head", { element(el) { el.append(tag, { html: true }); } }).transform(res).body, res);
+    out.headers.set("cache-control", "no-cache");
+    out.headers.delete("etag");
+    out.headers.delete("last-modified");
+    return out;
   } catch {
     return res;
   }
