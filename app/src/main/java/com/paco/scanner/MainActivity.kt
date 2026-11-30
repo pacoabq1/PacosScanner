@@ -1,10 +1,14 @@
 package com.paco.scanner
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Bundle
+import android.view.Gravity
+import android.view.View
 import android.widget.*
 import androidx.activity.ComponentActivity
 import androidx.activity.result.IntentSenderRequest
@@ -18,6 +22,11 @@ import java.io.File
 class MainActivity : ComponentActivity() {
     private val pages = mutableListOf<File>()
     private lateinit var status: TextView
+    private lateinit var count: TextView
+    private lateinit var thumbs: LinearLayout
+    private lateinit var thumbsScroller: HorizontalScrollView
+    private lateinit var p: Style.Palette
+    private val thumbCache = HashMap<String, Bitmap?>()
     private var pendingPhoto: File? = null
 
     /** Google's on-phone document scanner: finds edges, straightens, cleans up, multi-page. */
@@ -70,7 +79,34 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-    private fun updateStatus() { status.text = "${pages.size} page(s) ready" }
+    private fun dp(n: Number) = Style.dp(this, n)
+
+    /** Shows how many pages are waiting, with a small picture of each (tap one to check or trash it). */
+    private fun updateStatus() {
+        count.text = pages.size.toString()
+        status.text = when (pages.size) {
+            1 -> "page ready"
+            else -> "pages ready"
+        }
+        thumbs.removeAllViews()
+        pages.forEachIndexed { i, file ->
+            val bmp = thumbCache.getOrPut(file.absolutePath) { ImageFiles.decodeForPdf(file, 240) }
+            val frame = FrameLayout(this).apply {
+                background = Style.rounded(this@MainActivity, Color.WHITE, 10, p.border)
+                clipToOutline = true
+                isClickable = true
+                contentDescription = "Page ${i + 1}"
+                setOnClickListener { showPage(i) }
+            }
+            if (bmp != null) frame.addView(ImageView(this).apply { setImageBitmap(bmp); scaleType = ImageView.ScaleType.CENTER_CROP }, FrameLayout.LayoutParams(-1, -1))
+            frame.addView(Style.text(this, "${i + 1}", 11f, Color.WHITE, Style.medium).apply {
+                gravity = Gravity.CENTER
+                background = Style.oval(this@MainActivity, Style.withAlpha(Color.BLACK, 140))
+            }, FrameLayout.LayoutParams(dp(20), dp(20), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(4), dp(4)) })
+            thumbs.addView(frame, LinearLayout.LayoutParams(dp(62), dp(82)).apply { rightMargin = dp(8) })
+        }
+        thumbsScroller.visibility = if (pages.isEmpty()) View.GONE else View.VISIBLE
+    }
 
     /** Copies an image into app storage, makes it upright, and adds it as a page. */
     private fun addFromUri(uri: Uri, prefix: String): Boolean {
@@ -106,40 +142,94 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(Style.themeRes(this))
         super.onCreate(savedInstanceState)
         // Android may close this screen while the camera is open; bring the pages back.
         savedInstanceState?.getStringArrayList("pages")?.map(::File)?.filter { it.exists() }?.let(pages::addAll)
         pendingPhoto = savedInstanceState?.getString("pendingPhoto")?.let(::File)
 
-        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(36, 50, 36, 24) }
-        layout.addView(TextView(this).apply { text = "Paco's Scanner"; textSize = 27f })
-        layout.addView(TextView(this).apply { text = "Scan • review • straighten • create PDF" })
-        status = TextView(this).apply { textSize = 18f }
-        layout.addView(status)
-        updateStatus()
-        fun button(label: String, action: () -> Unit) {
-            layout.addView(Button(this).apply { text = label; setOnClickListener { action() } })
+        p = Style.palette(this)
+        Style.setUpWindow(this, p)
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(14), dp(20), dp(28)) }
+
+        // Header: back, title, short description.
+        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(6), 0, 0) }
+        header.addView(Style.iconBadge(this, R.drawable.ic_back, p.text, Style.touchable(Style.oval(this, p.surface, p.border, 1), Style.withAlpha(p.accent, 50)), 44, 22).apply {
+            isClickable = true; contentDescription = "Back"; setOnClickListener { finish() }
+        })
+        header.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, 0, 0)
+            addView(Style.text(this@MainActivity, "New document", 24f, p.text, Style.display))
+            addView(Style.text(this@MainActivity, "Add pages, check them, save one PDF", 13f, p.muted).apply { setPadding(0, dp(2), 0, 0) })
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        layout.addView(header)
+
+        // Pages card: big count and a strip of page pictures.
+        val pagesCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+            background = Style.rounded(this@MainActivity, p.surface, 22, p.border)
         }
-        button("Scan document (auto edges)") { launchAutoScan() }
-        button("Take a picture") { launchCamera() }
-        button("Import pictures") { pickImages.launch("image/*") }
-        button("Straighten last page") {
+        val countRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        count = Style.text(this, "0", 38f, p.accent, Style.display)
+        countRow.addView(count)
+        status = Style.text(this, "", 16f, p.text, Style.medium).apply { setPadding(dp(12), 0, 0, 0) }
+        countRow.addView(status, LinearLayout.LayoutParams(0, -2, 1f))
+        pagesCard.addView(countRow)
+        thumbs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        thumbsScroller = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; setPadding(0, dp(12), 0, 0); clipToPadding = false; addView(thumbs) }
+        pagesCard.addView(thumbsScroller)
+        layout.addView(pagesCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(22); bottomMargin = dp(16) })
+
+        // Main action.
+        layout.addView(Style.button(this, p, "Scan with auto edges", R.drawable.ic_scan, Style.Kind.FILLED, 56, 16f) { launchAutoScan() }, LinearLayout.LayoutParams(-1, -2))
+
+        // Other ways to add or fix pages, two to a row.
+        fun tile(label: String, icon: Int, action: () -> Unit) = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(14), dp(12), dp(14))
+            minimumHeight = dp(96)
+            background = Style.touchable(Style.rounded(this@MainActivity, p.surface, 18, p.border), Style.withAlpha(p.accent, 40))
+            isClickable = true
+            contentDescription = label
+            setOnClickListener { action() }
+            addView(Style.iconBadge(this@MainActivity, icon, p.accent, Style.oval(this@MainActivity, Style.withAlpha(p.accent, if (p.dark) 34 else 26)), 38, 20))
+            addView(Style.text(this@MainActivity, label, 14f, p.text, Style.medium).apply { setPadding(0, dp(10), 0, 0) })
+        }
+        fun tileRow(a: LinearLayout, b: LinearLayout) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row.addView(a, LinearLayout.LayoutParams(0, -1, 1f).apply { rightMargin = dp(10) })
+            row.addView(b, LinearLayout.LayoutParams(0, -1, 1f))
+            layout.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        }
+        tileRow(tile("Take a picture", R.drawable.ic_camera) { launchCamera() },
+            tile("Import pictures", R.drawable.ic_photo) { pickImages.launch("image/*") })
+        tileRow(tile("Straighten last page", R.drawable.ic_straighten) {
             if (pages.isEmpty()) toast("Add a page first")
             else straighten.launch(Intent(this, CropActivity::class.java).putExtra("path", pages.last().absolutePath))
-        }
-        button("Review or trash pages") { reviewPages() }
-        button("Save pages as PDF") {
+        }, tile("Review or trash pages", R.drawable.ic_pages) { reviewPages() })
+
+        // Finish.
+        layout.addView(Style.button(this, p, "Save pages as PDF", R.drawable.ic_save, Style.Kind.INVERSE, 56, 16f) {
             if (pages.isEmpty()) toast("Add a page first")
             else Documents.pickFolder(this) { folder ->
                 Documents.askName(this, "Name this document", Documents.defaultName(), "Save") { savePdf(folder, it) }
             }
-        }
-        button("Clear current pages") { pages.clear(); updateStatus() }
-        layout.addView(TextView(this).apply {
-            text = "Scan document finds the page edges, straightens and cleans up each page for you. " +
-                "Take a picture stops at a review screen where you can adjust corners by hand."
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(18) })
+        layout.addView(Style.button(this, p, "Clear current pages", R.drawable.ic_clear, Style.Kind.OUTLINED, 48, 14f) {
+            pages.clear(); updateStatus()
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        layout.addView(Style.text(this,
+            "Scan with auto edges finds the page edges, straightens and cleans up each page for you. " +
+                "Take a picture stops at a review screen where you can adjust corners by hand.", 12.5f, p.muted).apply {
+            setPadding(dp(4), dp(18), dp(4), 0); setLineSpacing(0f, 1.15f)
         })
-        setContentView(ScrollView(this).apply { addView(layout) })
+        updateStatus()
+        val scroller = ScrollView(this).apply { addView(layout) }
+        val frame = FrameLayout(this).apply { setBackgroundColor(p.bg); addView(scroller) }
+        Style.padForSystemBars(frame)
+        setContentView(frame)
 
         if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_START_SCAN, false)) launchAutoScan()
     }
@@ -212,7 +302,8 @@ class MainActivity : ComponentActivity() {
         }
         pages.clear()
         val savedIn = Documents.saveToPhone(this, file, segments)
-        status.text = "Saved ${file.name}"
+        updateStatus()
+        status.text = "Saved ${file.nameWithoutExtension}"
         val message = if (savedIn != null) "Saved to your phone in $savedIn.\n\nYou can find it in My Files under Documents, or on the home screen here."
             else "Saved in the app, but it couldn't be copied to your phone's Documents folder. You can still open or share it from the home screen."
         val pad = (20 * resources.displayMetrics.density).toInt()
@@ -231,8 +322,8 @@ class MainActivity : ComponentActivity() {
         }
         if (SiteUpload.autoUpload(this)) startUpload()
         else {
-            upload.text = "⇪ Upload to my site"
-            upload.setTextColor(android.graphics.Color.rgb(0, 150, 170))
+            upload.text = "Upload to my site"
+            upload.setTextColor(p.accent)
             upload.setOnClickListener {
                 if (SiteUpload.isSetUp(this)) startUpload()
                 else SiteUpload.showPairPrompt(this) { if (SiteUpload.isSetUp(this)) startUpload() }

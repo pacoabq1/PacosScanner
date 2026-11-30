@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light ("paper") look. Colors match Style.kt. -->
+    <style name="Theme.Paco" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">#F7F5F0</item>
+        <item name="android:colorPrimaryDark">#F7F5F0</item>
+        <item name="android:colorAccent">#1F8F88</item>
+        <item name="android:colorControlActivated">#1F8F88</item>
+        <item name="android:windowBackground">@drawable/window_bg_light</item>
+        <item name="android:textColorPrimary">#18212E</item>
+        <item name="android:alertDialogTheme">@style/Paco.Dialog</item>
+    </style>
+
+    <!-- Dark ("midnight") look. -->
+    <style name="Theme.Paco.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">#0E1624</item>
+        <item name="android:colorPrimaryDark">#0E1624</item>
+        <item name="android:colorAccent">#5CC9C0</item>
+        <item name="android:colorControlActivated">#5CC9C0</item>
+        <item name="android:windowBackground">@drawable/window_bg_dark</item>
+        <item name="android:textColorPrimary">#EEF2F7</item>
+        <item name="android:alertDialogTheme">@style/Paco.Dialog.Dark</item>
+    </style>
+
+    <!-- Rounded pop-up boxes that match the app. -->
+    <style name="Paco.Dialog" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">#1F8F88</item>
+        <item name="android:colorControlActivated">#1F8F88</item>
+        <item name="android:windowBackground">@drawable/dialog_bg_light</item>
+        <item name="android:colorBackground">#FFFFFF</item>
+        <item name="android:textColorPrimary">#18212E</item>
+        <item name="android:textColorSecondary">#5E6878</item>
+    </style>
+
+    <style name="Paco.Dialog.Dark" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#5CC9C0</item>
+        <item name="android:colorControlActivated">#5CC9C0</item>
+        <item name="android:windowBackground">@drawable/dialog_bg_dark</item>
+        <item name="android:colorBackground">#162233</item>
+        <item name="android:textColorPrimary">#EEF2F7</item>
+        <item name="android:textColorSecondary">#A3AFC2</item>
+    </style>
+</resources>
