@@ -4,6 +4,8 @@
  * Runs on Cloudflare, beside the pacos-scans upload Worker. It never changes the files on the home PC:
  *  - On the home page (/ and /index.html) it adds one <script> tag that loads /api/receipts/ui.js,
  *    which puts a "Receipts" tab in the Finances section.
+ *  - On every page it routes (home and /links/) it adds the "Atelier" site theme inline (theme.txt), as one
+ *    more choice in Settings > Site theme. Preview it without saving with ?theme-preview=atelier.
  *  - /api/receipts/* lists the scans in any folder whose name has "receipt" in it (R2 bucket pacos-scans),
  *    opens a scan, has Workers AI read a receipt's pictures, and keeps the results in KV (pacos-receipts),
  *    so they are the same on every device.
@@ -11,6 +13,7 @@
  */
 import { verifyAccess } from "./access.js";
 import UI from "./ui.txt";
+import THEME from "./theme.txt";
 
 const UI_VERSION = "2026-11-29b";
 const MODELS = ["@cf/qwen/qwen3.8-27b", "@cf/meta/llama-4-scout-17b-16e-instruct"];
@@ -58,11 +61,13 @@ export default {
   },
 };
 
-/* ---------- page: add one script tag, otherwise pass through untouched ---------- */
+/* ---------- pages: add the Atelier theme everywhere, and the Receipts script on the home page ---------- */
 async function addScript(request) {
+  const url = new URL(request.url);
+  const isPage = request.method === "GET" && (request.headers.get("accept") || "").includes("text/html");
   let req = request;
-  if (request.method === "GET") {
-    // Ask the PC for the full page every time, so the browser never keeps an old copy without the current script tag.
+  if (isPage) {
+    // Ask the PC for the full page every time, so the browser never keeps an old copy without the current tags.
     const h = new Headers(request.headers);
     h.delete("if-none-match");
     h.delete("if-modified-since");
@@ -71,8 +76,11 @@ async function addScript(request) {
   const res = await fetch(req);
   try {
     if (request.method !== "GET" || !(res.headers.get("content-type") || "").includes("text/html")) return res;
-    const tag = `<script src="/api/receipts/ui.js?v=${UI_VERSION}" defer></script>`;
-    const out = new Response(new HTMLRewriter().on("head", { element(el) { el.append(tag, { html: true }); } }).transform(res).body, res);
+    const home = url.pathname === "/" || url.pathname.startsWith("/index.html");
+    // The theme goes inline right after theme.js (the last tag in <head>), so it can paint before the page shows.
+    let tags = `<script id="pw-atelier">${THEME}</script>`;
+    if (home) tags += `<script src="/api/receipts/ui.js?v=${UI_VERSION}" defer></script>`;
+    const out = new Response(new HTMLRewriter().on("head", { element(el) { el.append(tags, { html: true }); } }).transform(res).body, res);
     out.headers.set("cache-control", "no-cache");
     out.headers.delete("etag");
     out.headers.delete("last-modified");

@@ -1,0 +1,251 @@
+/* Paco's World — "Atelier" site theme.
+   Added inline to each page by the pacos-receipts Cloudflare Worker, right after theme.js, so no file on the PC
+   changes. It adds one more choice to Settings > Site theme; it never changes which theme is picked.
+   Look: ink-black canvas, ivory type, one brushed-gold accent, serif display headings, hairline borders,
+   flat cards and generous spacing. Preview without saving: add ?theme-preview=atelier to the address. */
+(function () {
+  "use strict";
+  var ID = "atelier";
+
+  var INK = "#0b0b0d", SIDE = "#0f0f12", SURF = "#151518", RAISE = "#1b1b1f", RAISE2 = "#222227", FIELD = "#0e0e11";
+  var IVORY = "#f3eee5", TEXT2 = "#b3ada2", MUTED = "#857f75";
+  var GOLD = "#c9a96b", GOLD_HI = "#e4cf9e", GOLD_LO = "#8e7443", ONGOLD = "#17140e";
+  var SAGE = "143,179,155", CLAY = "208,138,106", SLATE = "143,163,194", G = "201,169,107";
+  var L1 = "rgba(240,232,218,.08)", L2 = "rgba(240,232,218,.14)", L3 = "rgba(240,232,218,.26)";
+  var SERIF = "'Fraunces','Iowan Old Style','Palatino Linotype',Georgia,serif";
+  var SANS = "'Inter','Segoe UI',system-ui,-apple-system,sans-serif";
+  var A = 'html[data-theme="atelier"] ';
+
+  function all(list, extra) { return list.map(function (x) { return A + x + (extra || ""); }).join(","); }
+  var FIELDS = [".search", ".hq-search", ".tl input:not([type=checkbox]):not([type=radio])", ".tl select", ".cl-bar select", ".cl-set input", ".cl-set select",
+    ".cl-form input:not([type=radio]):not([type=checkbox])", ".cl-form select", ".cl-form textarea", ".bh-form input", ".bh-form select", ".bh-form textarea",
+    ".vt-up input", ".vt-up select", ".nt-form input", ".nt-form select", ".nt-form textarea", ".nt-q", ".ft-row select", ".id-form input", ".id-form textarea",
+    ".pj-form textarea", ".ps-row input", ".gh-bar input", ".gh-bar select", ".ws input", ".ws select", ".bd-table select", ".pj-form input:not([type=range])",
+    ".pj-form select", ".bd-add input", ".bd-add select", ".editor input[type=text]", ".editor input[type=url]", ".editor select", ".ps-form input", ".ps-form select",
+    ".field", ".erow input", ".wh input.title", "#rc-panel input", "#rc-panel select"];
+  var CHIPS = [".gh-tabs button", ".nw-tabs button", ".ps-cats button", ".ps-eng button", ".tab", ".tl-chips button", ".hq-seg button"];
+  var CHIPS_ON = [".gh-tabs button[aria-selected=true]", ".nw-tabs button[aria-selected=true]", ".ps-cats button[aria-pressed=true]", ".ps-eng button[aria-pressed=true]",
+    ".tab.on", ".tl-chips button[aria-pressed=true]", ".hq-seg button[aria-selected=true]", ".hq-seg button[aria-pressed=true]"];
+  var GHOST = [".pj-mini", ".gh-act", ".ps-set button.mini", ".wg-btn", ".pj-more", ".pc-btn", ".cl-nav", ".tl-x", ".bp-more"];
+  var CARDS = [".mp-card", ".pc-card", ".id-card", ".bp-item", ".pd-meta div", ".nt-item", ".bk-sum", ".bh-item", ".cl-bill", ".cl-sum div", ".cl-dd .row.bill",
+    ".tl-out div", ".tl-row .res", ".mt-item", ".nq", ".al-item", ".al-devrow", ".al-state", ".xt-item", ".xt-col", ".xt-kc", ".gallery button", ".calc .keys button"];
+  var DIALOGS = ["dialog.editor", "dialog.pj-dlg", "dialog.cl-dlg", "dialog.sh-box", ".results", ".menu", ".toast"];
+  var LINES = [".row", ".bd-row", ".bd-table td", ".nw-item", ".nfl-t td", ".nfl-t th", ".ws td", ".ps-set td", ".ps-set th", ".ft-row", ".bl-row", ".vt-row",
+    ".cl-up td", ".cl-up th", ".mt-table td", ".wh", "#rc-panel .rc-items td", "#rc-panel .rc-items th"];
+
+  function css() {
+    return [
+      // Canvas and type
+      A + "{background:" + INK + ";color-scheme:dark;scrollbar-color:#34322e transparent}",
+      A + "body{background:radial-gradient(1200px 700px at 100% -12%,rgba(" + G + ",.075),transparent 60%)," +
+        "radial-gradient(900px 600px at -8% 112%,rgba(" + G + ",.045),transparent 62%),linear-gradient(180deg,#0e0e11," + INK + ")!important;" +
+        "background-attachment:fixed!important;color:" + IVORY + ";font-family:" + SANS + ";-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}",
+      A + "button," + A + "input," + A + "select," + A + "textarea{font-family:inherit}",
+      A + "::selection{background:rgba(" + G + ",.35);color:#fff}",
+      A + "a{text-underline-offset:3px}",
+
+      // Panels: flat ink cards with a hairline edge
+      A + ".glass{background:" + SURF + "!important;border:1px solid " + L1 + "!important;" +
+        "box-shadow:inset 0 1px 0 rgba(255,255,255,.025),0 24px 48px -30px rgba(0,0,0,.8)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}",
+
+      // Hierarchy: serif display title, quiet subtitle, gold eyebrow section labels
+      A + ".top h1{font-family:" + SERIF + ";font-weight:500;font-size:46px;line-height:1.06;letter-spacing:-.018em;font-variation-settings:'opsz' 144}",
+      A + ".top p{color:" + TEXT2 + "!important;font-size:15px;letter-spacing:.01em;margin-top:8px}",
+      A + ".glass h2{font-family:" + SANS + "!important;font-size:11.5px!important;font-weight:600!important;letter-spacing:.17em!important;text-transform:uppercase;" +
+        "color:" + GOLD_HI + "}",
+      A + ".glass>h2{padding-bottom:12px;margin-bottom:16px;border-bottom:1px solid " + L1 + "}",
+      A + ".glass h2 a," + A + ".glass h2 button{text-transform:none;letter-spacing:.01em;font-weight:500;color:" + TEXT2 + "}",
+      A + ".glass h2 a:hover," + A + ".glass h2 button:hover{color:" + GOLD_HI + "}",
+      A + ".glass h3{font-family:" + SERIF + ";font-weight:500;letter-spacing:-.005em}",
+      A + ".muted," + A + ".pj-next," + A + ".bd-note," + A + ".gh-desc," + A + ".nw-meta," + A + ".wg-sub," + A + ".pj-foot{color:" + TEXT2 + "}",
+      A + ".nw-title{font-weight:500}",
+      A + ".nw-item:hover .nw-title{color:" + GOLD_HI + "}",
+
+      // Left menu: monogram mark, quiet items, gold rule on the active one
+      A + ".sidebar.glass{background:" + SIDE + "!important}",
+      A + ".logo{gap:12px;font-family:" + SANS + ";font-size:12.5px;font-weight:600;letter-spacing:.24em;color:" + IVORY + ";text-shadow:none}",
+      A + ".gem{font-size:0!important;filter:none!important;display:inline-grid;place-items:center;width:38px;height:38px;flex:none;border-radius:50%;" +
+        "border:1px solid rgba(" + G + ",.55);background:radial-gradient(circle at 30% 25%,rgba(" + G + ",.22),transparent 65%)}",
+      A + ".gem::before{content:'P';font:500 21px/1 " + SERIF + ";color:" + GOLD_HI + ";letter-spacing:0}",
+      A + "nav button," + A + "nav a{color:" + TEXT2 + "!important;border-radius:10px;border-color:transparent;font-weight:500;letter-spacing:.005em;transition:background .15s,color .15s,box-shadow .15s}",
+      A + "nav .ico{color:" + MUTED + "}",
+      A + "nav a:hover," + A + "nav button:hover{background:rgba(240,232,218,.045);border-color:transparent;color:" + IVORY + "!important;box-shadow:none}",
+      A + "nav a.active," + A + "nav button.active{background:rgba(" + G + ",.1);border-color:rgba(" + G + ",.26);color:" + IVORY + "!important;box-shadow:inset 2px 0 0 " + GOLD + "}",
+      A + "nav a.active .ico," + A + "nav button.active .ico{color:" + GOLD_HI + "}",
+      A + ".profile{background:" + RAISE + ";border-color:" + L1 + ";backdrop-filter:none}",
+      A + ".avatar{background:linear-gradient(145deg," + GOLD_HI + "," + GOLD_LO + ")!important;box-shadow:none!important;color:" + ONGOLD + "}",
+
+      // Overview feature cards: one system, a short gold rule as the only ornament
+      A + ".grid>.card{background:linear-gradient(" + GOLD + "," + GOLD + ") 24px 0/28px 2px no-repeat,linear-gradient(180deg,#18181c,#141417)!important;" +
+        "border:1px solid " + L1 + "!important;box-shadow:none!important;transition:border-color .2s,transform .2s}",
+      A + ".card small{color:" + GOLD + "!important;font-size:11px;font-weight:600;letter-spacing:.15em;text-transform:uppercase}",
+      A + ".card .number{font-family:" + SERIF + ";font-weight:500;letter-spacing:-.01em}",
+      A + ".grid>.card:hover," + A + ".card.item:hover{border-color:rgba(" + G + ",.45)!important;transform:translateY(-2px)}",
+
+      // Inner tiles and cards
+      A + ".tile," + A + ".pj-card," + A + ".gh-card," + A + ".wx-day{background:" + RAISE + "!important;border:1px solid " + L1 + "!important;color:" + IVORY + ";box-shadow:none!important;transition:border-color .2s,background .2s}",
+      A + ".tile:hover," + A + ".pj-card:hover," + A + ".gh-card:hover{background:" + RAISE2 + "!important;border-color:" + L3 + "!important}",
+      A + ".pj-card{border-radius:16px;padding:20px}",
+      A + ".pj-card .pj-icon{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:12px;font-size:21px;background:rgba(" + G + ",.08);border:1px solid rgba(" + G + ",.3)}",
+      A + ".pj-card .pj-name{font-family:" + SERIF + ";font-size:18px;font-weight:500}",
+      all(CARDS) + "{background:" + RAISE + ";border-color:" + L1 + ";box-shadow:none}",
+      all([".mt-item:hover", ".nq:hover", ".al-item:hover", ".xt-item:hover", ".xt-kc:hover", ".bp-more:hover", ".gallery button:hover", ".calc .keys button:hover"]) +
+        "{background:" + RAISE2 + ";border-color:" + L3 + ";box-shadow:none}",
+      A + ".hq-tile," + A + ".tl-tile{background:linear-gradient(160deg,var(--c2),rgba(21,21,24,.96) 38%)," + SURF + "!important;border:1px solid " + L2 + "!important;box-shadow:none!important}",
+      A + ".hq-tile:hover," + A + ".tl-tile:hover{border-color:rgba(" + G + ",.5)!important}",
+
+      // Buttons: ghost pill by default, solid gold for the one main action
+      A + ".primary{background:transparent;border:1px solid " + L3 + ";color:" + IVORY + ";border-radius:999px;font-weight:500;letter-spacing:.01em;box-shadow:none;transition:border-color .15s,color .15s,background .15s}",
+      A + ".primary:hover{border-color:" + GOLD + ";color:" + GOLD_HI + ";background:rgba(" + G + ",.06);box-shadow:none}",
+      A + ".primary.go," + A + ".ps-go," + A + ".pc-btn.main{background:" + GOLD + "!important;border:1px solid " + GOLD + "!important;color:" + ONGOLD + "!important;font-weight:600;box-shadow:none!important}",
+      A + ".primary.go:hover," + A + ".ps-go:hover," + A + ".pc-btn.main:hover{background:" + GOLD_HI + "!important;border-color:" + GOLD_HI + "!important;filter:none}",
+      A + ".primary.danger{background:rgba(" + CLAY + ",.08);border-color:rgba(" + CLAY + ",.6);color:#f1bea6}",
+      all(GHOST) + "{background:" + RAISE + ";border:1px solid " + L2 + ";border-radius:999px;color:" + IVORY + "}",
+      all(GHOST, ":hover") + "{background:" + RAISE2 + ";border-color:rgba(" + G + ",.55);color:" + GOLD_HI + ";text-decoration:none}",
+      A + ".gh-act[aria-pressed=true]{background:rgba(" + G + ",.12);border-color:rgba(" + G + ",.55)}",
+
+      // Tabs and chips: outline when idle, solid ivory when selected
+      all(CHIPS) + "{background:transparent;border:1px solid " + L2 + ";color:" + TEXT2 + ";border-radius:999px;box-shadow:none}",
+      all(CHIPS, ":hover") + "{border-color:" + L3 + ";color:" + IVORY + ";background:rgba(240,232,218,.04)}",
+      all(CHIPS_ON) + "{background:" + IVORY + "!important;border-color:" + IVORY + "!important;color:#121214!important;font-weight:600;box-shadow:none!important}",
+      A + ".tab.add{background:none;border-style:dashed}",
+      A + ".hq-seg{background:" + FIELD + ";border-color:" + L2 + "}",
+      A + ".tl-seg{background:" + FIELD + ";border-color:" + L2 + "}",
+      A + ".tl-seg input:checked+span," + A + ".seg button.on{background:" + IVORY + ";color:#121214}",
+      A + ".seg{border-color:" + L2 + "}",
+
+      // Fields
+      all(FIELDS) + "{background:" + FIELD + "!important;border:1px solid " + L2 + "!important;color:" + IVORY + "!important;border-radius:12px}",
+      all(FIELDS, ":focus") + "{border-color:" + GOLD + "!important;box-shadow:0 0 0 3px rgba(" + G + ",.16)!important;outline:none}",
+      A + "input::placeholder," + A + "textarea::placeholder{color:#6f6a62!important}",
+      A + "option{background:#17171b!important;color:" + IVORY + "!important}",
+      A + "input[type=range]," + A + "input[type=checkbox]," + A + "input[type=radio]{accent-color:" + GOLD + "}",
+      A + ".xt-out," + A + ".tl textarea," + A + ".mt-pw," + A + ".calc .disp{background:" + FIELD + "!important;border-color:" + L2 + "!important;box-shadow:none}",
+
+      // Progress: hairline track, gold fill
+      A + ".progress," + A + ".pj-bar{height:4px;background:rgba(240,232,218,.08);border:0;border-radius:4px}",
+      A + ".progress div," + A + ".pj-bar div," + A + "#rc-panel .rc-bar i{background:linear-gradient(90deg," + GOLD_LO + "," + GOLD_HI + ")!important;box-shadow:none!important}",
+
+      // Status pills: muted sage, gold, slate, clay
+      A + ".pj-pill{background:transparent;border-color:" + L3 + ";color:" + TEXT2 + ";box-shadow:none}",
+      A + ".pj-pill.s-Done," + A + ".pj-pill.s-Working{background:rgba(" + SAGE + ",.1);border-color:rgba(" + SAGE + ",.55);color:#bcd8c5}",
+      A + ".pj-pill.s-Building," + A + ".pj-pill.s-In-progress{background:rgba(" + G + ",.1);border-color:rgba(" + G + ",.55);color:" + GOLD_HI + "}",
+      A + ".pj-pill.s-Testing{background:rgba(" + SLATE + ",.1);border-color:rgba(" + SLATE + ",.55);color:#c3d0e4}",
+      A + ".pj-pill.s-Broken{background:rgba(" + CLAY + ",.1);border-color:rgba(" + CLAY + ",.6);color:#f1bea6}",
+      A + ".bp-item.ck-Done," + A + ".bh-item.st-Working," + A + ".al-state.ok," + A + ".tl-out .save," + A + ".tl-row .res.best," + A + ".bh-best{border-color:rgba(" + SAGE + ",.5);box-shadow:none}",
+      A + ".bh-item.st-Broken{border-color:rgba(" + CLAY + ",.55)}",
+
+      // Rules, tables, pop-ups
+      all(LINES) + "{border-color:" + L1 + "!important}",
+      A + ".nfl-t tr.mine td{background:rgba(" + G + ",.1)}",
+      all(DIALOGS) + "{background:#17171b!important;border:1px solid " + L2 + "!important;box-shadow:0 40px 80px -24px rgba(0,0,0,.85)!important}",
+      A + ".scrim{background:rgba(5,5,7,.65)}",
+      A + ".scrim .panel{background:" + SURF + ";border-left:1px solid " + L2 + ";box-shadow:none}",
+      A + ".count," + A + ".status{background:rgba(" + G + ",.1);border:1px solid rgba(" + G + ",.35);color:" + GOLD_HI + "}",
+      all([".lk:hover", ".quick a.q:hover", ".results a:hover", ".results a.sel", ".menu button:hover", ".todo li:hover", ".ib:hover", ".cal td button:hover"]) + "{background:rgba(240,232,218,.06)}",
+      A + ".toast button{color:" + GOLD_HI + "}",
+      A + ".engines a{border-color:" + L2 + "}",
+      A + ".tab.drop," + A + ".col.over," + A + ".sh-drop.over{outline-color:" + GOLD + "}",
+      A + ".w.dropbefore{box-shadow:0 -3px 0 0 " + GOLD + "!important}",
+      A + ".sh-thumb{border-color:" + L2 + ";background:" + INK + "}",
+      A + ".sh-thumb:hover{border-color:" + GOLD + ";box-shadow:none}",
+      A + ".pc-badge{background:rgba(" + G + ",.14);border-color:rgba(" + G + ",.5)}",
+      A + ".vt-ver{background:rgba(" + SLATE + ",.12);border-color:rgba(" + SLATE + ",.5)}",
+      A + ".mt-table tr.hi td{background:rgba(" + G + ",.1)}",
+      A + ".mt-big," + A + ".xt-big," + A + ".xt-mid," + A + ".al-time{font-family:" + SERIF + ";font-weight:500;text-shadow:none}",
+      A + ".al-sw input:checked+span{background:" + GOLD + ";box-shadow:none}",
+      A + ".xt-hab button.d{border-color:" + L2 + ";background:" + RAISE + "}",
+      A + ".xt-hab button.d[aria-pressed=true]{box-shadow:none;border-color:rgba(" + SAGE + ",.6)}",
+
+      // Calendar
+      A + ".cl-day{background:#141417;border-color:" + L1 + "}",
+      A + ".cl-day.wkend{background:#111114}",
+      A + ".cl-day:hover{border-color:rgba(" + G + ",.5);box-shadow:none}",
+      A + ".cl-day.hol{background:var(--hol-bg);border-color:var(--hol-bd)}",
+      A + ".cl-day.pay{background:var(--pay-bg);border-color:var(--pay-bd)}",
+      A + ".cl-day.dis{background:var(--dis-bg);border-color:var(--dis-bd)}",
+      A + ".cl-day.today{box-shadow:inset 0 0 0 1.5px " + GOLD + "}",
+      A + ".cal td button.today," + A + ".calc .keys button.eq{background:" + GOLD + ";color:" + ONGOLD + ";box-shadow:none}",
+      A + ".cal td button.has::after{background:" + GOLD + "}",
+      A + ".todo li input[type=checkbox]{accent-color:" + GOLD + "}",
+
+      // Theme picker in Settings
+      A + ".pw-tp button{background:" + RAISE + ";border:1px solid " + L1 + "}",
+      A + ".pw-tp button:hover{background:" + RAISE2 + ";border-color:" + L3 + "}",
+      A + ".pw-tp button[aria-pressed=true]{border:1.5px solid " + GOLD + ";background:rgba(" + G + ",.07);box-shadow:none}",
+      A + ".pw-tp strong{font-family:" + SERIF + ";font-weight:500;font-size:16px}",
+      A + ".pw-tp em{background:" + GOLD + ";color:" + ONGOLD + ";font-family:" + SANS + ";font-weight:600;letter-spacing:.04em}",
+
+      // Keyboard focus
+      A + ":focus-visible{outline:2px solid " + GOLD_HI + "!important;outline-offset:2px}",
+
+      "@media(max-width:700px){" + A + ".top h1{font-size:34px}" + A + ".gem{width:32px;height:32px}" + A + ".gem::before{font-size:18px}}",
+      "@media(prefers-reduced-motion:reduce){" + A + "*{transition:none!important;animation:none!important}" + A + ".card.item:hover," + A + ".grid>.card:hover{transform:none!important}}"
+    ].join("\n");
+  }
+
+  var preset = {
+    id: ID, name: "Atelier", note: "Ink black, ivory type, and brushed gold, like a design studio",
+    bg: ["#3a2f1c", "#1d1d22", "#2a2418", INK, "#111114", "#0d0d10"],
+    accent: GOLD, accent2: GOLD_LO, avatar: [GOLD_HI, GOLD_LO], soft: TEXT2, menu: "rgba(23,23,27,.98)", shadow: "rgba(0,0,0,.45)",
+    swatch: "linear-gradient(" + GOLD + "," + GOLD + ") 12px 12px/26px 2px no-repeat," +
+      "radial-gradient(ellipse at 100% 0%,rgba(" + G + ",.28),transparent 60%),linear-gradient(160deg,#1c1c21," + INK + ")",
+    extra: css
+  };
+
+  // The same base rules theme.js adds for every preset, so the page can be painted before theme.js knows this preset.
+  function base(p) {
+    return ["body{background:" + INK + "!important}", ".glass{box-shadow:0 10px 30px " + p.shadow + "!important}", ":focus-visible{outline-color:" + p.accent + "!important}",
+      ".card small{color:" + p.accent + "!important}", ".progress div{background:linear-gradient(90deg," + p.accent2 + "," + p.accent + ")!important}",
+      ".avatar{background:linear-gradient(145deg," + p.avatar[0] + "," + p.avatar[1] + ")!important}", ".top p{color:" + p.soft + "!important}",
+      "nav a,nav button{color:" + p.soft + "!important}", ".results{background:" + p.menu + "!important}"].join("\n") + "\n" + css();
+  }
+
+  function fonts() {
+    if (document.getElementById("pw-atelier-fonts")) return;
+    var head = document.head || document.documentElement;
+    ["https://fonts.googleapis.com", "https://fonts.gstatic.com"].forEach(function (h) {
+      var pc = document.createElement("link"); pc.rel = "preconnect"; pc.href = h; if (h.indexOf("gstatic") > 0) pc.crossOrigin = ""; head.appendChild(pc);
+    });
+    var l = document.createElement("link");
+    l.id = "pw-atelier-fonts"; l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap";
+    head.appendChild(l);
+  }
+
+  function paint() {
+    var tag = document.getElementById("pw-theme");
+    if (!tag) { tag = document.createElement("style"); tag.id = "pw-theme"; (document.head || document.documentElement).appendChild(tag); }
+    tag.textContent = base(preset);
+    document.documentElement.setAttribute("data-theme", ID);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", INK);
+    fonts();
+  }
+
+  function install() {
+    var T = window.PacoTheme;
+    if (!T || !T.presets || window.__pwAtelier) return !!window.__pwAtelier;
+    window.__pwAtelier = 1;
+    if (!T.presets.some(function (p) { return p.id === ID; })) T.presets.push(preset);
+    var preview = /[?&]theme-preview=atelier\b/.test(location.search);
+    if (preview || T.current() === ID) paint();
+    // Load the fonts whenever this theme gets picked later (in Settings or from another device).
+    new MutationObserver(function () { if (document.documentElement.getAttribute("data-theme") === ID) fonts(); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    // If the picker was drawn before this preset was added, clear it; theme.js's own observer then draws it again.
+    var redraw = function () {
+      var els = document.querySelectorAll("#theme-picker[data-pw-mounted],[data-theme-picker][data-pw-mounted]");
+      for (var i = 0; i < els.length; i++) {
+        if (!els[i].querySelector('[data-theme-id="' + ID + '"]')) { els[i].removeAttribute("data-pw-mounted"); els[i].innerHTML = ""; }
+      }
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", redraw); else redraw();
+    return true;
+  }
+
+  if (!install()) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install);
+    else install();
+  }
+})();

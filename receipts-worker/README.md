@@ -14,7 +14,11 @@ Adds a **🧾 Receipts** tab to the Finances section of pacosworld.com and has A
 API (all under `/api/receipts`): `GET /` list, `GET /ui.js`, `GET /file?key=`, `POST /read?key=`,
 `PUT /data?key=` (edits, `checked`, or `{includeOnly:true}`), `DELETE /data?key=`.
 
-Deploy: `python3 tools/deploy-gen.py src index.js access.js ui.txt` prints code for the Cloudflare API
-(`PUT /accounts/{id}/workers/scripts/pacos-receipts`); `ui.txt` goes up as a text module.
+- Atelier theme: on every page it serves (`/`, `/index.html*`, `/links*`), the Worker also adds `src/theme.txt`
+  inline after `theme.js`. It adds an "Atelier" choice to the Settings theme picker and paints it only when that
+  theme is chosen, or for a look without saving: `pacosworld.com/index.html?theme-preview=atelier`.
 
-Undo: delete the three routes above in the pacosworld.com zone; the site goes back to exactly what IIS serves.
+Deploy: `python3 tools/deploy-gen.py src index.js access.js ui.txt theme.txt` prints code for the Cloudflare API
+(`PUT /accounts/{id}/workers/scripts/pacos-receipts`); the `.txt` files go up as text modules.
+
+Undo: delete the four routes above in the pacosworld.com zone; the site goes back to exactly what IIS serves.
